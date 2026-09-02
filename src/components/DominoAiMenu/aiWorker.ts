@@ -4,27 +4,19 @@ import {
   Move,
 } from "@/lib/features/domino/dominoUtils";
 import * as Comlink from "comlink";
-import {
-  createConfiguredModule,
-  newGame,
-  printGame,
-  extractLeft,
-  extractRight,
-  newMovesContext,
-  extractType,
-} from "@/src/components/DominoAiMenu/cToJShelpers";
-import type { DominoAiModule } from "domino-ai";
+import { createEngine } from "domino-ai";
+import type {
+  AiSearchResult,
+  DominoEngine,
+  IterativeDeepeningProgressInfo,
+} from "domino-ai";
 import { USER } from "../GameInitMenu";
 
-let Module: DominoAiModule;
-let fallbackPtr: number;
-let game: number;
+let engine: DominoEngine;
 let initialized = false;
+
 async function init() {
-  // TODO: get a global worker lock and replace the throw new Errors in use-domino-ai.ts with Atomics.waitAsync of it
-  Module = await createConfiguredModule();
-  Module._init_fact();
-  fallbackPtr = Module._get_fallback_ptr();
+  engine = await createEngine();
   initialized = true;
 }
 
@@ -32,221 +24,54 @@ function isInitialized() {
   return initialized;
 }
 
+// shared memory surface for cross-thread AI search cancellation
 function getSharedArrayBuffer(): SharedArrayBuffer {
-  return Module.wasmMemory.buffer;
+  return engine.sharedMemory;
 }
 
 function getFallbackPtr(): number {
-  return fallbackPtr;
+  return engine.fallbackFlagAddress;
 }
 
 function initialize(initialGameInfo: DominoIngameInfo) {
-  game = newGame(Module); // THIS IS A FIXME: MEMORY LEAK!!!
-  [...initialGameInfo.hands, initialGameInfo.boneyard].forEach(
-    ({ count }, playerIndex) => Module._set_hand_size(game, playerIndex, count),
-  );
-  const hands = Module._get_hands(game);
-  initialGameInfo.hands[USER].pieces.forEach(({ piece }) =>
-    Module._collapse_piece(USER, hands, piece.left, piece.right),
-  );
-  // HACK: this assumes there are only two players, and that all the remaining dominoes are possibly in the opponent's hand
-  const OPPONENT = (USER + 1) % 2;
-  initialGameInfo.hands[OPPONENT].pieces.forEach(({ piece }) =>
-    Module._absent_piece(USER, hands, piece.left, piece.right),
-  );
-  Module._emit_collapse(hands);
-  Module._set_turn(game, initialGameInfo.turn);
-  printGame(Module, game);
+  engine.initialize(initialGameInfo, USER);
 }
 
 function playMove(normalizedMove: Move) {
-  const { move } = newMovesContext(Module); // THIS IS A FIXME: MEMORY LEAK!!!
   const { piece, side } = normalizedMove;
   const { left, right } = piece;
   console.log(`playing [${left}|${right}] on the ${side}`);
-  const LEFT = Module._get_LEFT();
-  const RIGHT = Module._get_RIGHT();
-  Module._populate_move_from_components(
-    move,
-    side === "right" ? RIGHT : LEFT,
-    left,
-    right,
-  );
-  Module._play_move_by_pointer(game, move);
-  printGame(Module, game);
+  engine.playMove({ piece: { left, right }, side });
 }
 
 function pass() {
-  Module._pass(game);
-  printGame(Module, game);
+  engine.pass();
 }
 
 function perfectPick(piece: DominoPiece) {
-  const { move } = newMovesContext(Module); // THIS IS A FIXME: MEMORY LEAK!!!
-  const { left, right } = piece;
-  const PERFECT_PICK = Module._get_PERFECT_PICK();
-  Module._populate_move_from_components(move, PERFECT_PICK, left, right);
-  Module._perfect_pick_by_pointer(game, move);
-  printGame(Module, game);
+  engine.perfectPick(piece);
 }
 
 function imperfectPick(amount: number) {
-  const { move } = newMovesContext(Module); // THIS IS A FIXME: MEMORY LEAK!!!
-  Module._populate_imperfect_picking_move(move, amount);
-  Module._imperfect_pick_by_pointer(game, move);
-  printGame(Module, game);
+  engine.imperfectPick(amount);
 }
 
-interface SuccessfulAiSearchResult {
-  status: "success";
-  bestMove: Move;
-  score: number;
-  numberOfExploredNodes: number;
-}
-
-interface AbortedAiSearchResult {
-  status: "aborted";
-}
-
-export type AiSearchResult = SuccessfulAiSearchResult | AbortedAiSearchResult;
-
-interface BareAiSearchContext {
-  movePtr: number;
-  scorePtr: number;
-  numberOfExploredNodesPtr: number;
-}
-
-function _getAiMove(depth: number): BareAiSearchContext {
-  const { move } = newMovesContext(Module); // FIXME: MEMORY LEAK!!!
-  function deref_c_int(ptr: number) {
-    return Module._deref_int(ptr);
-  }
-
-  function alloc_c_int() {
-    return Module._alloc_int();
-  }
-
-  function alloc_c_float() {
-    return Module._alloc_float();
-  }
-
-  const cantPassPtr = alloc_c_int();
-
-  const numberOfPlayingMovesPtr = alloc_c_int();
-  const playingMovesArrPtr = Module._alloc_max_move_arr();
-
-  Module._get_playing_moves(
-    game,
-    playingMovesArrPtr,
-    numberOfPlayingMovesPtr,
-    cantPassPtr,
-  );
-
-  const numberOfExploredNodesPtr = alloc_c_int();
-  const scorePtr = alloc_c_float();
-  Module._populate_move_by_ai(
-    game,
-    move,
-    playingMovesArrPtr,
-    deref_c_int(numberOfPlayingMovesPtr),
-    depth,
-    scorePtr,
-    numberOfExploredNodesPtr,
-  );
-  return {
-    movePtr: move,
-    scorePtr,
-    numberOfExploredNodesPtr,
-  };
-}
+export type { AiSearchResult, IterativeDeepeningProgressInfo };
 
 function getAiMove(depth: number): AiSearchResult {
-  function deref_c_int(ptr: number) {
-    return Module._deref_int(ptr);
+  const result = engine.bestMove(depth);
+  if (result.status === "success") {
+    console.log(
+      `JS: found this move with score = ${result.score} and number of explored nodes = ${result.numberOfExploredNodes}`,
+    );
   }
-
-  function deref_c_float(ptr: number) {
-    return Module._deref_float(ptr);
-  }
-  Module._reset_fallback();
-  const { movePtr, scorePtr, numberOfExploredNodesPtr } = _getAiMove(depth);
-  if (Module._get_fallback()) {
-    Module._reset_fallback();
-    return { status: "aborted" };
-  }
-  const RIGHT = Module._get_RIGHT();
-  const score = deref_c_float(scorePtr);
-  const numberOfExploredNodes = deref_c_int(numberOfExploredNodesPtr);
-  console.log(
-    `JS: found this move with score = ${score} and number of explored nodes = ${numberOfExploredNodes}`,
-  );
-  return {
-    status: "success",
-    bestMove: {
-      piece: {
-        left: extractLeft(Module, movePtr),
-        right: extractRight(Module, movePtr),
-      },
-      side: extractType(Module, movePtr) === RIGHT ? "right" : "left",
-    },
-    score,
-    numberOfExploredNodes,
-  };
+  return result;
 }
-
-export type IterativeDeepeningProgressInfo =
-  | { status: "ongoing"; searchResult: SuccessfulAiSearchResult; depth: number }
-  | { status: "interrupted" }
-  | { status: "finished" };
 
 async function doIterativeDeepening(
   onProgress: (progressInfo: IterativeDeepeningProgressInfo) => Promise<void>,
 ) {
-  function deref_c_int(ptr: number) {
-    return Module._deref_int(ptr);
-  }
-
-  function deref_c_float(ptr: number) {
-    return Module._deref_float(ptr);
-  }
-  Module._reset_fallback();
-  const RIGHT = Module._get_RIGHT();
-  let currentDepth = 1;
-  let lastNumberOfExploredNodes;
-  let currentNumberOfExploredNodes = 0;
-  let searchResult: AiSearchResult;
-  do {
-    const { movePtr, scorePtr, numberOfExploredNodesPtr } =
-      _getAiMove(currentDepth);
-    if (Module._get_fallback()) {
-      Module._reset_fallback();
-      await onProgress({ status: "interrupted" });
-      return;
-    }
-    const score = deref_c_float(scorePtr);
-    const numberOfExploredNodes = deref_c_int(numberOfExploredNodesPtr);
-    searchResult = {
-      status: "success",
-      bestMove: {
-        piece: {
-          left: extractLeft(Module, movePtr),
-          right: extractRight(Module, movePtr),
-        },
-        side: extractType(Module, movePtr) === RIGHT ? "right" : "left",
-      },
-      score,
-      numberOfExploredNodes,
-    };
-    await onProgress({
-      status: "ongoing",
-      searchResult,
-      depth: currentDepth,
-    });
-    currentDepth++;
-    lastNumberOfExploredNodes = currentNumberOfExploredNodes;
-    currentNumberOfExploredNodes = searchResult.numberOfExploredNodes;
-  } while (currentNumberOfExploredNodes > lastNumberOfExploredNodes);
-  await onProgress({ status: "finished" });
+  await engine.iterativeDeepening(onProgress);
 }
 
 const workerFunctions = {
@@ -255,8 +80,8 @@ const workerFunctions = {
   init,
   isInitialized,
   // shared memory stuff to allow AI search to be cancellable
-  getFallbackPtr,
   getSharedArrayBuffer,
+  getFallbackPtr,
   // these are just equivalents of the reducers of dominoSlice.ts to synchronize the UI state with the AI engine state
   initialize,
   playMove,
