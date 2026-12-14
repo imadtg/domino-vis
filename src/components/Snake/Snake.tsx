@@ -40,13 +40,12 @@ function Snake({
 }: SnakeProps) {
   //console.log("render of snake started...");
   // all of the logic here assumes pieces are added incrementally...
-  const [firstPiece, setFirstPiece] = React.useState<DominoPiece>();
-
-  React.useEffect(() => {
-    if (!firstPiece && snake.length > 0) {
-      setFirstPiece(snake[0]);
-    }
-  }, [firstPiece, snake]);
+  const [firstPiece, setFirstPiece] = React.useState<DominoPiece | undefined>(
+    () => snake[0],
+  );
+  if (!firstPiece && snake.length > 0) {
+    setFirstPiece(snake[0]);
+  }
 
   // relative indices of pieces to know how to break the snake into segments at those indices.
   // priority of break is always to the right, ie breaking at [0|0] gives it to the right segment.
@@ -54,7 +53,7 @@ function Snake({
     [],
   );
 
-  const segmentRefs = React.useRef<HTMLDivElement[]>([]);
+  const segmentsRef = React.useRef<HTMLDivElement[]>([]);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const originPieceIndex = snake.findIndex((piece) =>
@@ -158,13 +157,13 @@ function Snake({
 
   function shouldSegment(segmentIndex: number): boolean {
     if (
-      !segmentRefs.current[segmentIndex] ||
+      !segmentsRef.current[segmentIndex] ||
       !containerRef.current ||
       typeof originSegmentIndex === "undefined"
     ) {
       console.log("something is terribly wrong");
       console.log({
-        segmentRefs: segmentRefs.current,
+        segmentsRef: segmentsRef.current,
         containerRef: containerRef.current,
         originSegmentIndex,
       });
@@ -173,7 +172,7 @@ function Snake({
     const { direction } = directedSegments[segmentIndex];
 
     const overflowInfo = detectElementOverflow(
-      segmentRefs.current[segmentIndex],
+      segmentsRef.current[segmentIndex],
       containerRef.current,
     );
     // NOTE: while this does detect overflow, it doesn't take into account if future doubles played on this segment would overflow
@@ -228,7 +227,7 @@ function Snake({
           !TEST_AGAINST_SEGMENTS_WITH_DIRECTION[direction].includes(
             againstSegmentDirection,
           ) ||
-          !segmentRefs.current[againstIndex] ||
+          !segmentsRef.current[againstIndex] ||
           againstIndex === segmentIndex ||
           againstIndex === segmentIndex + 1 || // skip detection on adjacent segments.
           againstIndex === segmentIndex - 1
@@ -238,17 +237,17 @@ function Snake({
         /*let minDistance = 0;
           if (againstIndex != originSegmentIndex) {
             minDistance = GET_MIN_DISTANCE[againstSegmentDirection](
-              segmentRefs.current[againstIndex],
+              segmentsRef.current[againstIndex],
             );
           }*/
         // temporarily going with safe distances, because the segments can sometimes overshoot the origin segment and cause trouble.
         const minDistance = GET_MIN_DISTANCE[againstSegmentDirection](
-          segmentRefs.current[againstIndex],
+          segmentsRef.current[againstIndex],
         );
         //console.log("checking segment %d against %d", segmentIndex, againstIndex)
         return segmentsIntersect(
-          segmentRefs.current[segmentIndex],
-          segmentRefs.current[againstIndex],
+          segmentsRef.current[segmentIndex],
+          segmentsRef.current[againstIndex],
           direction,
           minDistance,
         );
@@ -310,6 +309,7 @@ function Snake({
       //console.log("yes! checking if can segment on the left...");
       const segmentAtPiece = segments.at(0)?.at(1); // set a new breakpoint at the piece right after the leftmost piece.
       if (!segmentAtPiece || pieceIsBreakpoint(segmentAtPiece)) {
+        // oxlint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement in useLayoutEffect
         pushSnakeRight();
         return;
       }
@@ -363,7 +363,7 @@ function Snake({
 
   return (
     <div
-      className="flex h-full w-full flex-col items-center justify-center gap-4 outline-dashed outline-red-600"
+      className="flex h-full w-full flex-col items-center justify-center gap-4 outline-red-600 outline-dashed"
       ref={containerRef}
     >
       {orderedDirectedSegments.map(({ segment, direction, index }) => (
@@ -371,7 +371,7 @@ function Snake({
           key={index - originSegmentIndex}
           index={index - originSegmentIndex}
           ref={(element: HTMLDivElement) => {
-            segmentRefs.current[index] = element;
+            segmentsRef.current[index] = element;
           }}
           segment={segment}
           direction={direction}
@@ -392,13 +392,13 @@ function Snake({
         />
       ))}
       <Button
-        className="fixed bottom-0 left-0 top-0 my-auto h-fit"
+        className="fixed top-0 bottom-0 left-0 my-auto h-fit"
         onClick={pushSnakeLeft}
       >
         push left
       </Button>
       <Button
-        className="fixed bottom-0 right-0 top-0 my-auto h-fit"
+        className="fixed top-0 right-0 bottom-0 my-auto h-fit"
         onClick={pushSnakeRight}
       >
         push right
@@ -418,117 +418,113 @@ interface SnakeSegmentProps {
   highlightPiece?: (piece: DominoPiece) => boolean;
   highlightSide?: Side; // this is used to highlight on which side the ai move can be placed, but i do admit the naming is a bit vague...
   isAnchoredOnDouble?: boolean;
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 // TODO: unhardcode ref type being on a <div/>.
-const SnakeSegment = React.forwardRef<HTMLDivElement, SnakeSegmentProps>(
-  (
-    {
-      segment,
-      index,
-      direction,
-      onRightSideClick,
-      onLeftSideClick,
-      onPieceClick,
-      highlightPiece,
-      highlightSide,
-      isAnchoredOnDouble = false,
-      debug,
-    }: SnakeSegmentProps,
-    ref,
-  ) => {
-    function flipOrientation(orientation: Orientation): Orientation {
-      if (orientation === "horizontal") {
-        return "vertical";
-      }
-      return "horizontal";
+function SnakeSegment({
+  segment,
+  index,
+  direction,
+  onRightSideClick,
+  onLeftSideClick,
+  onPieceClick,
+  highlightPiece,
+  highlightSide,
+  isAnchoredOnDouble = false,
+  debug,
+  ref,
+}: SnakeSegmentProps) {
+  function flipOrientation(orientation: Orientation): Orientation {
+    if (orientation === "horizontal") {
+      return "vertical";
     }
+    return "horizontal";
+  }
 
-    return (
-      <SegmentWrapper
-        $index={index}
-        $direction={direction}
-        $isAnchoredOnDouble={isAnchoredOnDouble}
-        className="absolute flex items-center gap-[--spacing]"
-        ref={ref}
-      >
-        {segment.map((piece, pieceIndex) => {
-          const isLeftmostPiece = pieceIndex === 0;
-          const isRightmostPiece = pieceIndex === segment.length - 1;
+  return (
+    <SegmentWrapper
+      $index={index}
+      $direction={direction}
+      $isAnchoredOnDouble={isAnchoredOnDouble}
+      className="absolute flex items-center gap-(--snake-spacing)"
+      ref={ref}
+    >
+      {segment.map((piece, pieceIndex) => {
+        const isLeftmostPiece = pieceIndex === 0;
+        const isRightmostPiece = pieceIndex === segment.length - 1;
 
-          let anchorName;
-          if (segment.length === 1) {
-            anchorName = `--left-${index}, --right-${index}`;
-          } else if (isLeftmostPiece) {
-            anchorName = `--left-${index}`;
-          } else if (isRightmostPiece) {
-            anchorName = `--right-${index}`;
+        let anchorName;
+        if (segment.length === 1) {
+          anchorName = `--left-${index}, --right-${index}`;
+        } else if (isLeftmostPiece) {
+          anchorName = `--left-${index}`;
+        } else if (isRightmostPiece) {
+          anchorName = `--right-${index}`;
+        }
+
+        let orientation: Orientation =
+          direction === "row" || direction === "row-reverse"
+            ? "horizontal"
+            : "vertical";
+        if (piece.left === piece.right) {
+          orientation = flipOrientation(orientation);
+        }
+
+        let interactive = false;
+        let onClick;
+        let variant: Variant = "default";
+        if (debug) {
+          if (onPieceClick) {
+            interactive = true;
+            onClick = () => onPieceClick(piece);
+          }
+          if (highlightPiece?.(piece)) {
+            variant = "highlighted";
+          }
+        } else {
+          // TODO: give player a choice on which side to play on when playing on top of the first double.
+          if (onLeftSideClick && isLeftmostPiece) {
+            interactive = true;
+            variant = "highlighted";
+            onClick = onLeftSideClick;
+          } else if (onRightSideClick && isRightmostPiece) {
+            interactive = true;
+            variant = "highlighted";
+            onClick = onRightSideClick;
           }
 
-          let orientation: Orientation =
-            direction === "row" || direction === "row-reverse"
-              ? "horizontal"
-              : "vertical";
-          if (piece.left === piece.right) {
-            orientation = flipOrientation(orientation);
+          if (
+            variant === "highlighted" &&
+            ((highlightSide === "left" && isLeftmostPiece) ||
+              (highlightSide === "right" && isRightmostPiece))
+          ) {
+            variant = "chosen"; // i admit its confusing how highlightSide makes the piece be a 'chosen' variant instead of 'highlighted'...
           }
+        }
 
-          let interactive = false;
-          let onClick;
-          let variant: Variant = "default";
-          if (debug) {
-            if (onPieceClick) {
-              interactive = true;
-              onClick = () => onPieceClick(piece);
-            }
-            if (highlightPiece?.(piece)) {
-              variant = "highlighted";
-            }
-          } else {
-            // TODO: give player a choice on which side to play on when playing on top of the first double.
-            if (onLeftSideClick && isLeftmostPiece) {
-              interactive = true;
-              variant = "highlighted";
-              onClick = onLeftSideClick;
-            } else if (onRightSideClick && isRightmostPiece) {
-              interactive = true;
-              variant = "highlighted";
-              onClick = onRightSideClick;
-            }
-
-            if (
-              variant === "highlighted" &&
-              ((highlightSide === "left" && isLeftmostPiece) ||
-                (highlightSide === "right" && isRightmostPiece))
-            ) {
-              variant = "chosen"; // i admit its confusing how highlightSide makes the piece be a 'chosen' variant instead of 'highlighted'...
-            }
-          }
-
-          return (
-            <DominoBlockWrapper
-              $anchorName={anchorName}
-              key={`${piece.left}-${piece.right}`}
-            >
-              <DominoBlock
-                piece={piece}
-                reverse={
-                  direction === "row-reverse" || direction === "column-reverse"
-                }
-                orientation={orientation}
-                className="block"
-                as={interactive ? "button" : "div"}
-                onClick={onClick}
-                variant={variant}
-              />
-            </DominoBlockWrapper>
-          );
-        })}
-      </SegmentWrapper>
-    );
-  },
-);
-SnakeSegment.displayName = "SnakeSegment";
+        return (
+          <DominoBlockWrapper
+            $anchorName={anchorName}
+            key={`${piece.left}-${piece.right}`}
+          >
+            <DominoBlock
+              piece={piece}
+              reverse={
+                direction === "row-reverse" || direction === "column-reverse"
+              }
+              orientation={orientation}
+              className="block"
+              as={interactive ? "button" : "div"}
+              onClick={onClick}
+              variant={variant}
+            />
+          </DominoBlockWrapper>
+        );
+      })}
+    </SegmentWrapper>
+  );
+}
 
 // anchor madness...
 const DominoBlockWrapper = styled.div<{ $anchorName?: string }>`
@@ -543,15 +539,15 @@ interface SegmentWrapperProps {
 }
 
 const SegmentWrapper = styled.div<SegmentWrapperProps>`
-  --spacing: 2px;
+  --snake-spacing: 2px;
   @media (min-width: 640px) {
-    --spacing: 4px;
+    --snake-spacing: 4px;
   }
   @media (min-width: 768px) {
-    --spacing: 8px;
+    --snake-spacing: 8px;
   }
   @media (min-width: 1024px) {
-    --spacing: 12px;
+    --snake-spacing: 12px;
   }
 
   flex-direction: ${(props) => props.$direction};
@@ -582,7 +578,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
 > = {
   column: css<SegmentWrapperProps>`
     bottom: anchor(top);
-    margin-bottom: var(--spacing);
+    margin-bottom: var(--snake-spacing);
     left: anchor(left);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -596,7 +592,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
 
   "row-reverse": css<SegmentWrapperProps>`
     left: anchor(right);
-    margin-left: var(--spacing);
+    margin-left: var(--snake-spacing);
     top: anchor(top);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -609,7 +605,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
   `,
   "column-reverse": css<SegmentWrapperProps>`
     top: anchor(bottom);
-    margin-top: var(--spacing);
+    margin-top: var(--snake-spacing);
     right: anchor(right);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -622,7 +618,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
   `,
   row: css<SegmentWrapperProps>`
     right: anchor(left);
-    margin-right: var(--spacing);
+    margin-right: var(--snake-spacing);
     bottom: anchor(bottom);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -641,7 +637,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
 > = {
   column: css<SegmentWrapperProps>`
     top: anchor(bottom);
-    margin-top: var(--spacing);
+    margin-top: var(--snake-spacing);
     right: anchor(right);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -654,7 +650,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   "row-reverse": css<SegmentWrapperProps>`
     right: anchor(left);
-    margin-right: var(--spacing);
+    margin-right: var(--snake-spacing);
     bottom: anchor(bottom);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -667,7 +663,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   "column-reverse": css<SegmentWrapperProps>`
     bottom: anchor(top);
-    margin-bottom: var(--spacing);
+    margin-bottom: var(--snake-spacing);
     left: anchor(left);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -680,7 +676,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   row: css<SegmentWrapperProps>`
     left: anchor(right);
-    margin-left: var(--spacing);
+    margin-left: var(--snake-spacing);
     top: anchor(top);
     ${(props) =>
       props.$isAnchoredOnDouble

@@ -1,9 +1,8 @@
 "use client";
-import type { AppStore } from "@/lib/store";
 import { makeStore } from "@/lib/store";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import * as React from "react";
 
@@ -12,21 +11,14 @@ interface Props {
 }
 
 export const StoreProvider = ({ children }: Props) => {
-  const storeRef = useRef<AppStore | null>(null);
-
-  if (!storeRef.current) {
-    // Create the store instance the first time this renders
-    storeRef.current = makeStore();
-  }
+  const [store] = useState(makeStore);
 
   useEffect(() => {
-    if (storeRef.current != null) {
-      // configure listeners using the provided defaults
-      // optional, but required for `refetchOnFocus`/`refetchOnReconnect` behaviors
-      const unsubscribe = setupListeners(storeRef.current.dispatch);
-      return unsubscribe;
-    }
-  }, []);
+    // configure listeners using the provided defaults
+    // optional, but required for `refetchOnFocus`/`refetchOnReconnect` behaviors
+    const unsubscribe = setupListeners(store.dispatch);
+    return unsubscribe;
+  }, [store]);
 
-  return <Provider store={storeRef.current}>{children}</Provider>;
+  return <Provider store={store}>{children}</Provider>;
 };

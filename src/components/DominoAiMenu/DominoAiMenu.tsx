@@ -20,7 +20,7 @@ function DominoAiMenu({
   doIterativeDeepening,
 }: DominoAiMenuProps) {
   // TODO: use a useReducer for these? because they are tightly coupled...
-  const [iterativeDeepeningStatus, setIterativeDeepeningStatusStatus] =
+  const [iterativeDeepeningStatus, setIterativeDeepeningStatus] =
     React.useState<"ongoing" | "idle" | "finished">("idle");
   const [latestSearchResult, setLatestSearchResult] =
     React.useState<AiSearchResult>();
@@ -36,7 +36,7 @@ function DominoAiMenu({
       window.alert("An AI search is already ongoing!");
       return;
     }
-    setIterativeDeepeningStatusStatus("ongoing");
+    setIterativeDeepeningStatus("ongoing");
     await doIterativeDeepening(async (progressInfo, signal) => {
       if (signal.aborted) {
         return;
@@ -47,12 +47,12 @@ function DominoAiMenu({
           setLatestDepth(progressInfo.depth);
           break;
         case "interrupted":
-          setIterativeDeepeningStatusStatus("idle");
+          setIterativeDeepeningStatus("idle");
           setLatestSearchResult(undefined);
           setLatestDepth(undefined);
           break;
         case "finished":
-          setIterativeDeepeningStatusStatus("finished");
+          setIterativeDeepeningStatus("finished");
           break;
       }
     });

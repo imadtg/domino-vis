@@ -105,7 +105,6 @@ function InnerDominoTable({ bestMove, gameInfo }: InnerDominoTableProps) {
     if (sides.length === 0) {
       // this should be an impossible state
       throw new Error("There are no playable sides to the snake?????");
-      return;
     }
     if (sides.length > 1) {
       setChosenPiece(piece);
