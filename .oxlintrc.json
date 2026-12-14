@@ -1,14 +1,20 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "env": {
-    "browser": true
-  },
-  "plugins": ["typescript", "react", "nextjs"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "nextjs"
+  ],
   "categories": {
     "correctness": "error"
   },
   "rules": {
     "react/rules-of-hooks": "error"
   },
-  "ignorePatterns": [".next/**", "public/wasm/**", "dist/**", "next-env.d.ts"]
+  "env": {
+    "builtin": true,
+    "browser": true
+  }
 }
