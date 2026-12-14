@@ -7,7 +7,7 @@ function Button({
 }: React.HTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={clsx("rounded-sm bg-gray-300 p-[4px]", className)}
+      className={clsx("rounded-xs bg-gray-300 p-[4px]", className)}
       {...delegated}
     />
   );

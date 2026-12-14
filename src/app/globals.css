@@ -2,7 +2,9 @@
 
 /* CSS Reset, inspired by Josh W Comeau's CSS Reset. Learn more here: https://www.joshwcomeau.com/css/custom-css-reset/ */
 /* tailwind stuff */
-@tailwind base; /* Preflight will be injected here */
+@import "tailwindcss";
+
+@layer base {
 /*
   1. Use a more-intuitive box-sizing model.
 */
@@ -66,6 +68,7 @@ h6 {
 #__next {
   isolation: isolate;
 }
+}
 /* End of CSS Reset */
 
 /* Set the default font */
@@ -85,7 +88,3 @@ body {
     sans-serif;
 }*/ /* included in tailwind base */
 
-/* tailwind stuff that i will probably change in the future */
-@tailwind components;
-
-@tailwind utilities;

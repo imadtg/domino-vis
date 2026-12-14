@@ -40,13 +40,12 @@ function Snake({
 }: SnakeProps) {
   //console.log("render of snake started...");
   // all of the logic here assumes pieces are added incrementally...
-  const [firstPiece, setFirstPiece] = React.useState<DominoPiece>();
-
-  React.useEffect(() => {
-    if (!firstPiece && snake.length > 0) {
-      setFirstPiece(snake[0]);
-    }
-  }, [firstPiece, snake]);
+  const [firstPiece, setFirstPiece] = React.useState<DominoPiece | undefined>(
+    () => snake[0],
+  );
+  if (!firstPiece && snake.length > 0) {
+    setFirstPiece(snake[0]);
+  }
 
   // relative indices of pieces to know how to break the snake into segments at those indices.
   // priority of break is always to the right, ie breaking at [0|0] gives it to the right segment.
@@ -310,6 +309,7 @@ function Snake({
       //console.log("yes! checking if can segment on the left...");
       const segmentAtPiece = segments.at(0)?.at(1); // set a new breakpoint at the piece right after the leftmost piece.
       if (!segmentAtPiece || pieceIsBreakpoint(segmentAtPiece)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement in useLayoutEffect
         pushSnakeRight();
         return;
       }
@@ -449,7 +449,7 @@ const SnakeSegment = React.forwardRef<HTMLDivElement, SnakeSegmentProps>(
         $index={index}
         $direction={direction}
         $isAnchoredOnDouble={isAnchoredOnDouble}
-        className="absolute flex items-center gap-[--spacing]"
+        className="absolute flex items-center gap-(--snake-spacing)"
         ref={ref}
       >
         {segment.map((piece, pieceIndex) => {
@@ -543,15 +543,15 @@ interface SegmentWrapperProps {
 }
 
 const SegmentWrapper = styled.div<SegmentWrapperProps>`
-  --spacing: 2px;
+  --snake-spacing: 2px;
   @media (min-width: 640px) {
-    --spacing: 4px;
+    --snake-spacing: 4px;
   }
   @media (min-width: 768px) {
-    --spacing: 8px;
+    --snake-spacing: 8px;
   }
   @media (min-width: 1024px) {
-    --spacing: 12px;
+    --snake-spacing: 12px;
   }
 
   flex-direction: ${(props) => props.$direction};
@@ -582,7 +582,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
 > = {
   column: css<SegmentWrapperProps>`
     bottom: anchor(top);
-    margin-bottom: var(--spacing);
+    margin-bottom: var(--snake-spacing);
     left: anchor(left);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -596,7 +596,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
 
   "row-reverse": css<SegmentWrapperProps>`
     left: anchor(right);
-    margin-left: var(--spacing);
+    margin-left: var(--snake-spacing);
     top: anchor(top);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -609,7 +609,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
   `,
   "column-reverse": css<SegmentWrapperProps>`
     top: anchor(bottom);
-    margin-top: var(--spacing);
+    margin-top: var(--snake-spacing);
     right: anchor(right);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -622,7 +622,7 @@ const LEFT_STYLE_FOR_DIRECTION: Record<
   `,
   row: css<SegmentWrapperProps>`
     right: anchor(left);
-    margin-right: var(--spacing);
+    margin-right: var(--snake-spacing);
     bottom: anchor(bottom);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -641,7 +641,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
 > = {
   column: css<SegmentWrapperProps>`
     top: anchor(bottom);
-    margin-top: var(--spacing);
+    margin-top: var(--snake-spacing);
     right: anchor(right);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -654,7 +654,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   "row-reverse": css<SegmentWrapperProps>`
     right: anchor(left);
-    margin-right: var(--spacing);
+    margin-right: var(--snake-spacing);
     bottom: anchor(bottom);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -667,7 +667,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   "column-reverse": css<SegmentWrapperProps>`
     bottom: anchor(top);
-    margin-bottom: var(--spacing);
+    margin-bottom: var(--snake-spacing);
     left: anchor(left);
     ${(props) =>
       props.$isAnchoredOnDouble
@@ -680,7 +680,7 @@ const RIGHT_STYLE_FOR_DIRECTION: Record<
   `,
   row: css<SegmentWrapperProps>`
     left: anchor(right);
-    margin-left: var(--spacing);
+    margin-left: var(--snake-spacing);
     top: anchor(top);
     ${(props) =>
       props.$isAnchoredOnDouble

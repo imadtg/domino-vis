@@ -7,7 +7,13 @@ import eslintConfigPrettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["node_modules/**", ".next/**", "public/wasm/**", "dist/**"]),
+  globalIgnores([
+    "node_modules/**",
+    ".next/**",
+    "public/wasm/**",
+    "dist/**",
+    "next-env.d.ts",
+  ]),
 
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
@@ -17,8 +23,11 @@ export default defineConfig([
   },
 
   tseslint.configs.recommended,
-  reactPlugin.configs.flat.recommended,
-  reactHooks.configs["recommended-latest"],
+  {
+    ...reactPlugin.configs.flat.recommended,
+    settings: { react: { version: "detect" } },
+  },
+  reactHooks.configs.flat["recommended-latest"],
 
   eslintConfigPrettier,
 ]);

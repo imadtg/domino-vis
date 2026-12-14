@@ -8,8 +8,8 @@ interface keyboardPiecePickerParams {
 export default function useKeyboardPiecePicker({
   onPick,
 }: keyboardPiecePickerParams) {
-  const firstPip = React.useRef<number>();
-  const secondPip = React.useRef<number>();
+  const firstPip = React.useRef<number | undefined>(undefined);
+  const secondPip = React.useRef<number | undefined>(undefined);
 
   React.useEffect(() => {
     function handlePipKeyDown(event: KeyboardEvent) {

@@ -27,7 +27,9 @@ interface AiWorkerContext {
 
 export default function useDominoAi() {
   const dispatch = useAppDispatch();
-  const aiWorkerContextRef = React.useRef<AiWorkerContext>();
+  const aiWorkerContextRef = React.useRef<AiWorkerContext | undefined>(
+    undefined,
+  );
 
   React.useEffect(() => {
     const bareAiWorker = new Worker(new URL("./aiWorker.ts", import.meta.url));
