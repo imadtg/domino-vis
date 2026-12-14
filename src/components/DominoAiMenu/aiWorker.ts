@@ -30,13 +30,9 @@ function isInitialized() {
   return initialized;
 }
 
-// shared memory surface for cross-thread AI search cancellation
-function getSharedArrayBuffer(): SharedArrayBuffer {
-  return engine.sharedMemory;
-}
-
-function getFallbackPtr(): number {
-  return engine.fallbackFlagAddress;
+// 1-element Int32Array view for cross-thread AI search cancellation
+function getCancelFlag(): Int32Array {
+  return engine.cancelFlag;
 }
 
 function initialize(initialGameInfo: DominoIngameInfo) {
@@ -99,9 +95,8 @@ const workerFunctions = {
   // the one below is just a 'reducer' of the initialize action of dominoSlice.ts
   init,
   isInitialized,
-  // shared memory stuff to allow AI search to be cancellable
-  getSharedArrayBuffer,
-  getFallbackPtr,
+  // shared memory flag to allow AI search to be cancellable
+  getCancelFlag,
   // these are just equivalents of the reducers of dominoSlice.ts to synchronize the UI state with the AI engine state
   initialize,
   playMove,

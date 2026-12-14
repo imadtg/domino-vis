@@ -22,8 +22,7 @@ import type { IterativeDeepeningProgressInfo } from "./aiWorker";
 
 interface AiWorkerContext {
   aiWorker: Comlink.Remote<WorkerType>;
-  sab: SharedArrayBuffer;
-  fallbackPtr: number;
+  cancelFlag: Int32Array;
 }
 
 export default function useDominoAi() {
@@ -35,9 +34,8 @@ export default function useDominoAi() {
     async function initAiWorkerContextEnv() {
       const aiWorker = Comlink.wrap<WorkerType>(bareAiWorker);
       await aiWorker.init();
-      const sab = await aiWorker.getSharedArrayBuffer();
-      const fallbackPtr = await aiWorker.getFallbackPtr();
-      aiWorkerContextRef.current = { aiWorker, sab, fallbackPtr };
+      const cancelFlag = await aiWorker.getCancelFlag();
+      aiWorkerContextRef.current = { aiWorker, cancelFlag };
     }
     const aiWorkerInitPromise = initAiWorkerContextEnv();
     // should we save this promise in a ref and await it instead of erroring when AI worker context is not ready?
@@ -168,9 +166,7 @@ export default function useDominoAi() {
       throw new Error("AI Worker is not ready!");
     }
     console.log("Cancelling ai search if ongoing!");
-    const i32 = new Int32Array(aiWorkerContextRef.current.sab);
-    const idx = aiWorkerContextRef.current.fallbackPtr >>> 2; // divide by 4 because we are converting a byte pointer to a 4 byte index
-    Atomics.store(i32, idx, 1);
+    Atomics.store(aiWorkerContextRef.current.cancelFlag, 0, 1);
     aiSearchAbortControllerRef.current.abort();
     aiSearchAbortControllerRef.current = new AbortController();
     console.log("Search cancelled if was ongoing!");
