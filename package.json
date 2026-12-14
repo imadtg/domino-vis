@@ -15,7 +15,7 @@
     "immer": "^10.1.1",
     "lodash": "^4.17.21",
     "many-keys-map": "^3.0.3",
-    "next": "15.5.8",
+    "next": "^15.5.29",
     "posthog-js": "^1.255.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -27,7 +27,7 @@
   "devDependencies": {
     "@eslint/js": "^9.33.0",
     "@types/lodash": "^4.17.7",
-    "@types/node": "20.2.5",
+    "@types/node": "^26.6.12",
     "@types/prop-types": "^15.7.15",
     "@types/react": "18.2.37",
     "@types/react-dom": "^18.2.18",
@@ -45,7 +45,7 @@
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.5",
     "tailwindcss": "^3.4.6",
-    "typescript": "5.9.0-beta",
+    "typescript": "^5.9.3",
     "typescript-eslint": "^8.40.0"
   },
   "prettier": {
@@ -53,5 +53,7 @@
       "prettier-plugin-tailwindcss"
     ]
   },
-  "packageManager": "pnpm@10.16.0+sha512.8066e7b034217b700a9a4dbb3a005061d641ba130a89915213a10b3ca4919c19c037bec8066afdc559b89635fdb806b16ea673f2468fbb28aabfa13c53e3f769"
+  "engines": {
+    "node": "26.x"
+  }
 }
