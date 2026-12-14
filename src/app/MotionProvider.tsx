@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { LayoutGroup } from "framer-motion";
+import { LayoutGroup } from "motion/react";
 import * as React from "react";
 
 interface Props {

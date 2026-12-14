@@ -2,7 +2,7 @@
 import * as React from "react";
 import clsx from "clsx";
 import { DominoPiece } from "@/lib/features/domino/dominoUtils";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import DominoSvg from "./DominoSvg";
 
 const VARIANT_COLORS = {
