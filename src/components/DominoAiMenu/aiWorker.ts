@@ -10,7 +10,6 @@ import type {
   DominoEngine,
   IterativeDeepeningProgressInfo,
 } from "domino-ai";
-import { USER } from "../GameInitMenu";
 
 let engine: DominoEngine;
 let initialized = false;
@@ -18,11 +17,6 @@ let initialized = false;
 async function init() {
   // TODO: get a global worker lock and replace the throw new Errors in use-domino-ai.ts with Atomics.waitAsync of it
   engine = await createEngine();
-  if (engine.selfPlayer !== USER) {
-    throw new Error(
-      `Expected engine.selfPlayer (${engine.selfPlayer}) to match USER (${USER})`,
-    );
-  }
   initialized = true;
 }
 
