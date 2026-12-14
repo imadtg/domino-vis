@@ -363,7 +363,7 @@ function Snake({
 
   return (
     <div
-      className="flex h-full w-full flex-col items-center justify-center gap-4 outline-dashed outline-red-600"
+      className="flex h-full w-full flex-col items-center justify-center gap-4 outline-red-600 outline-dashed"
       ref={containerRef}
     >
       {orderedDirectedSegments.map(({ segment, direction, index }) => (
@@ -392,13 +392,13 @@ function Snake({
         />
       ))}
       <Button
-        className="fixed bottom-0 left-0 top-0 my-auto h-fit"
+        className="fixed top-0 bottom-0 left-0 my-auto h-fit"
         onClick={pushSnakeLeft}
       >
         push left
       </Button>
       <Button
-        className="fixed bottom-0 right-0 top-0 my-auto h-fit"
+        className="fixed top-0 right-0 bottom-0 my-auto h-fit"
         onClick={pushSnakeRight}
       >
         push right
@@ -435,95 +435,95 @@ function SnakeSegment({
   debug,
   ref,
 }: SnakeSegmentProps) {
-    function flipOrientation(orientation: Orientation): Orientation {
-      if (orientation === "horizontal") {
-        return "vertical";
-      }
-      return "horizontal";
+  function flipOrientation(orientation: Orientation): Orientation {
+    if (orientation === "horizontal") {
+      return "vertical";
     }
+    return "horizontal";
+  }
 
-    return (
-      <SegmentWrapper
-        $index={index}
-        $direction={direction}
-        $isAnchoredOnDouble={isAnchoredOnDouble}
-        className="absolute flex items-center gap-(--snake-spacing)"
-        ref={ref}
-      >
-        {segment.map((piece, pieceIndex) => {
-          const isLeftmostPiece = pieceIndex === 0;
-          const isRightmostPiece = pieceIndex === segment.length - 1;
+  return (
+    <SegmentWrapper
+      $index={index}
+      $direction={direction}
+      $isAnchoredOnDouble={isAnchoredOnDouble}
+      className="absolute flex items-center gap-(--snake-spacing)"
+      ref={ref}
+    >
+      {segment.map((piece, pieceIndex) => {
+        const isLeftmostPiece = pieceIndex === 0;
+        const isRightmostPiece = pieceIndex === segment.length - 1;
 
-          let anchorName;
-          if (segment.length === 1) {
-            anchorName = `--left-${index}, --right-${index}`;
-          } else if (isLeftmostPiece) {
-            anchorName = `--left-${index}`;
-          } else if (isRightmostPiece) {
-            anchorName = `--right-${index}`;
+        let anchorName;
+        if (segment.length === 1) {
+          anchorName = `--left-${index}, --right-${index}`;
+        } else if (isLeftmostPiece) {
+          anchorName = `--left-${index}`;
+        } else if (isRightmostPiece) {
+          anchorName = `--right-${index}`;
+        }
+
+        let orientation: Orientation =
+          direction === "row" || direction === "row-reverse"
+            ? "horizontal"
+            : "vertical";
+        if (piece.left === piece.right) {
+          orientation = flipOrientation(orientation);
+        }
+
+        let interactive = false;
+        let onClick;
+        let variant: Variant = "default";
+        if (debug) {
+          if (onPieceClick) {
+            interactive = true;
+            onClick = () => onPieceClick(piece);
+          }
+          if (highlightPiece?.(piece)) {
+            variant = "highlighted";
+          }
+        } else {
+          // TODO: give player a choice on which side to play on when playing on top of the first double.
+          if (onLeftSideClick && isLeftmostPiece) {
+            interactive = true;
+            variant = "highlighted";
+            onClick = onLeftSideClick;
+          } else if (onRightSideClick && isRightmostPiece) {
+            interactive = true;
+            variant = "highlighted";
+            onClick = onRightSideClick;
           }
 
-          let orientation: Orientation =
-            direction === "row" || direction === "row-reverse"
-              ? "horizontal"
-              : "vertical";
-          if (piece.left === piece.right) {
-            orientation = flipOrientation(orientation);
+          if (
+            variant === "highlighted" &&
+            ((highlightSide === "left" && isLeftmostPiece) ||
+              (highlightSide === "right" && isRightmostPiece))
+          ) {
+            variant = "chosen"; // i admit its confusing how highlightSide makes the piece be a 'chosen' variant instead of 'highlighted'...
           }
+        }
 
-          let interactive = false;
-          let onClick;
-          let variant: Variant = "default";
-          if (debug) {
-            if (onPieceClick) {
-              interactive = true;
-              onClick = () => onPieceClick(piece);
-            }
-            if (highlightPiece?.(piece)) {
-              variant = "highlighted";
-            }
-          } else {
-            // TODO: give player a choice on which side to play on when playing on top of the first double.
-            if (onLeftSideClick && isLeftmostPiece) {
-              interactive = true;
-              variant = "highlighted";
-              onClick = onLeftSideClick;
-            } else if (onRightSideClick && isRightmostPiece) {
-              interactive = true;
-              variant = "highlighted";
-              onClick = onRightSideClick;
-            }
-
-            if (
-              variant === "highlighted" &&
-              ((highlightSide === "left" && isLeftmostPiece) ||
-                (highlightSide === "right" && isRightmostPiece))
-            ) {
-              variant = "chosen"; // i admit its confusing how highlightSide makes the piece be a 'chosen' variant instead of 'highlighted'...
-            }
-          }
-
-          return (
-            <DominoBlockWrapper
-              $anchorName={anchorName}
-              key={`${piece.left}-${piece.right}`}
-            >
-              <DominoBlock
-                piece={piece}
-                reverse={
-                  direction === "row-reverse" || direction === "column-reverse"
-                }
-                orientation={orientation}
-                className="block"
-                as={interactive ? "button" : "div"}
-                onClick={onClick}
-                variant={variant}
-              />
-            </DominoBlockWrapper>
-          );
-        })}
-      </SegmentWrapper>
-    );
+        return (
+          <DominoBlockWrapper
+            $anchorName={anchorName}
+            key={`${piece.left}-${piece.right}`}
+          >
+            <DominoBlock
+              piece={piece}
+              reverse={
+                direction === "row-reverse" || direction === "column-reverse"
+              }
+              orientation={orientation}
+              className="block"
+              as={interactive ? "button" : "div"}
+              onClick={onClick}
+              variant={variant}
+            />
+          </DominoBlockWrapper>
+        );
+      })}
+    </SegmentWrapper>
+  );
 }
 
 // anchor madness...
