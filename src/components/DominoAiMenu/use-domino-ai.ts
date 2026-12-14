@@ -220,7 +220,6 @@ export default function useDominoAi() {
       async function onProgressWrapper(
         progressInfo: IterativeDeepeningProgressInfo,
       ) {
-        // is this sufficient? do we not need to setup an onabort thing here?
         if (abortSignal.aborted) {
           return;
         }
