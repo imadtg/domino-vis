@@ -40,7 +40,21 @@ function getFallbackPtr(): number {
 }
 
 function initialize(initialGameInfo: DominoIngameInfo) {
-  engine.initialize(initialGameInfo, USER);
+  engine.initialize({
+    turn: initialGameInfo.turn,
+    hands: initialGameInfo.hands.map(({ count, pieces }) => ({
+      count,
+      knownPieces: pieces
+        .filter(({ presence }) => presence === "certain")
+        .map(({ piece: { left, right } }) => ({ left, right })),
+    })),
+    boneyard: {
+      count: initialGameInfo.boneyard.count,
+      knownPieces: initialGameInfo.boneyard.pieces
+        .filter(({ presence }) => presence === "certain")
+        .map(({ piece: { left, right } }) => ({ left, right })),
+    },
+  });
 }
 
 function playMove(normalizedMove: Move) {

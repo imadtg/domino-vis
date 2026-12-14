@@ -1,38 +1,36 @@
 import { USER } from "@/src/components/GameInitMenu";
-import type {
-  GameSetup,
-  HandInfo as EngineHandInfo,
-  Move as EngineMove,
-  Piece,
-  PiecePresence,
-  Presence,
-  Side,
-} from "domino-ai";
 import { produce } from "immer";
 import posthog from "posthog-js";
 
-export type { Side, Presence };
-
-export interface DominoPiece extends Piece {
+export interface DominoPiece {
+  left: number;
+  right: number;
   origin?: number | "boneyard"; // keep track of each piece's origin (here, it simply means where it had certain presence for the first time) for animation purposes
 }
 
-export interface Move extends EngineMove {
+export type Side = "left" | "right";
+
+export interface Move {
   piece: DominoPiece;
+  side: Side;
 }
 
+export type Presence = "certain" | "possible";
+
 // i need a better name for this...
-export interface DominoPiecePresence extends PiecePresence {
+export interface DominoPiecePresence {
   piece: DominoPiece;
+  presence: Presence;
 }
 
 export type SnakeInfo = DominoPiece[];
 
-export interface HandInfo extends EngineHandInfo {
+export interface HandInfo {
   pieces: DominoPiecePresence[];
+  count: number;
 }
-
-export interface DominoIngameInfo extends GameSetup {
+export interface DominoIngameInfo {
+  turn: number;
   snake: SnakeInfo;
   hands: HandInfo[];
   boneyard: HandInfo;
