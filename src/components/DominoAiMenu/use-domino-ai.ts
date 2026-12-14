@@ -45,7 +45,7 @@ export default function useDominoAi() {
     return () => {
       // we chain this because we have no nice way of cancelling it
       // and calling the rpc style wrapper functions of the worker with it terminated causes problems
-      aiWorkerInitPromise.then(() => {
+      void aiWorkerInitPromise.then(() => {
         bareAiWorker.terminate();
       });
     };

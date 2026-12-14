@@ -53,7 +53,7 @@ function Snake({
     [],
   );
 
-  const segmentRefs = React.useRef<HTMLDivElement[]>([]);
+  const segmentsRef = React.useRef<HTMLDivElement[]>([]);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const originPieceIndex = snake.findIndex((piece) =>
@@ -157,13 +157,13 @@ function Snake({
 
   function shouldSegment(segmentIndex: number): boolean {
     if (
-      !segmentRefs.current[segmentIndex] ||
+      !segmentsRef.current[segmentIndex] ||
       !containerRef.current ||
       typeof originSegmentIndex === "undefined"
     ) {
       console.log("something is terribly wrong");
       console.log({
-        segmentRefs: segmentRefs.current,
+        segmentsRef: segmentsRef.current,
         containerRef: containerRef.current,
         originSegmentIndex,
       });
@@ -172,7 +172,7 @@ function Snake({
     const { direction } = directedSegments[segmentIndex];
 
     const overflowInfo = detectElementOverflow(
-      segmentRefs.current[segmentIndex],
+      segmentsRef.current[segmentIndex],
       containerRef.current,
     );
     // NOTE: while this does detect overflow, it doesn't take into account if future doubles played on this segment would overflow
@@ -227,7 +227,7 @@ function Snake({
           !TEST_AGAINST_SEGMENTS_WITH_DIRECTION[direction].includes(
             againstSegmentDirection,
           ) ||
-          !segmentRefs.current[againstIndex] ||
+          !segmentsRef.current[againstIndex] ||
           againstIndex === segmentIndex ||
           againstIndex === segmentIndex + 1 || // skip detection on adjacent segments.
           againstIndex === segmentIndex - 1
@@ -237,17 +237,17 @@ function Snake({
         /*let minDistance = 0;
           if (againstIndex != originSegmentIndex) {
             minDistance = GET_MIN_DISTANCE[againstSegmentDirection](
-              segmentRefs.current[againstIndex],
+              segmentsRef.current[againstIndex],
             );
           }*/
         // temporarily going with safe distances, because the segments can sometimes overshoot the origin segment and cause trouble.
         const minDistance = GET_MIN_DISTANCE[againstSegmentDirection](
-          segmentRefs.current[againstIndex],
+          segmentsRef.current[againstIndex],
         );
         //console.log("checking segment %d against %d", segmentIndex, againstIndex)
         return segmentsIntersect(
-          segmentRefs.current[segmentIndex],
-          segmentRefs.current[againstIndex],
+          segmentsRef.current[segmentIndex],
+          segmentsRef.current[againstIndex],
           direction,
           minDistance,
         );
@@ -309,7 +309,7 @@ function Snake({
       //console.log("yes! checking if can segment on the left...");
       const segmentAtPiece = segments.at(0)?.at(1); // set a new breakpoint at the piece right after the leftmost piece.
       if (!segmentAtPiece || pieceIsBreakpoint(segmentAtPiece)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement in useLayoutEffect
+        // oxlint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement in useLayoutEffect
         pushSnakeRight();
         return;
       }
@@ -371,7 +371,7 @@ function Snake({
           key={index - originSegmentIndex}
           index={index - originSegmentIndex}
           ref={(element: HTMLDivElement) => {
-            segmentRefs.current[index] = element;
+            segmentsRef.current[index] = element;
           }}
           segment={segment}
           direction={direction}
@@ -418,25 +418,23 @@ interface SnakeSegmentProps {
   highlightPiece?: (piece: DominoPiece) => boolean;
   highlightSide?: Side; // this is used to highlight on which side the ai move can be placed, but i do admit the naming is a bit vague...
   isAnchoredOnDouble?: boolean;
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 // TODO: unhardcode ref type being on a <div/>.
-const SnakeSegment = React.forwardRef<HTMLDivElement, SnakeSegmentProps>(
-  (
-    {
-      segment,
-      index,
-      direction,
-      onRightSideClick,
-      onLeftSideClick,
-      onPieceClick,
-      highlightPiece,
-      highlightSide,
-      isAnchoredOnDouble = false,
-      debug,
-    }: SnakeSegmentProps,
-    ref,
-  ) => {
+function SnakeSegment({
+  segment,
+  index,
+  direction,
+  onRightSideClick,
+  onLeftSideClick,
+  onPieceClick,
+  highlightPiece,
+  highlightSide,
+  isAnchoredOnDouble = false,
+  debug,
+  ref,
+}: SnakeSegmentProps) {
     function flipOrientation(orientation: Orientation): Orientation {
       if (orientation === "horizontal") {
         return "vertical";
@@ -526,9 +524,7 @@ const SnakeSegment = React.forwardRef<HTMLDivElement, SnakeSegmentProps>(
         })}
       </SegmentWrapper>
     );
-  },
-);
-SnakeSegment.displayName = "SnakeSegment";
+}
 
 // anchor madness...
 const DominoBlockWrapper = styled.div<{ $anchorName?: string }>`
