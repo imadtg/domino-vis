@@ -195,12 +195,16 @@ export default function useDominoAi() {
         throw new Error("AI Worker is not ready!");
       }
       setAiSearchIsOngoing(true);
-      const result = await aiWorkerContextRef.current.aiWorker.getAiMove(depth);
-      if (result.status === "success") {
-        setBestMove(result.bestMove);
+      try {
+        const result =
+          await aiWorkerContextRef.current.aiWorker.getAiMove(depth);
+        if (result.status === "success") {
+          setBestMove(result.bestMove);
+        }
+        return result;
+      } finally {
+        setAiSearchIsOngoing(false);
       }
-      setAiSearchIsOngoing(false);
-      return result;
     },
     doIterativeDeepening: async (
       onProgress: (
@@ -220,20 +224,18 @@ export default function useDominoAi() {
         if (abortSignal.aborted) {
           return;
         }
-        if (progressInfo.status === "interrupted") {
-          throw new Error(
-            "Impossible progress report passed the AbortSignal early return!",
-          );
-        }
         if (progressInfo.status === "ongoing") {
           setBestMove(progressInfo.searchResult.bestMove);
         }
         return await onProgress(progressInfo, abortSignal);
       }
-      await aiWorkerContextRef.current.aiWorker.doIterativeDeepening(
-        Comlink.proxy(onProgressWrapper),
-      );
-      setAiSearchIsOngoing(false);
+      try {
+        await aiWorkerContextRef.current.aiWorker.doIterativeDeepening(
+          Comlink.proxy(onProgressWrapper),
+        );
+      } finally {
+        setAiSearchIsOngoing(false);
+      }
     },
     cancelAiSearch,
     aiSearchIsOngoing,
