@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Generate Next.js types
+        run: bunx next typegen
+
       - name: Lint (oxlint --type-aware)
         run: bun run lint
 
