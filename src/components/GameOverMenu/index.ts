@@ -1,2 +1,2 @@
-export * from './GameOverMenu';
-export { default } from './GameOverMenu';
+export * from "./GameOverMenu";
+export { default } from "./GameOverMenu";

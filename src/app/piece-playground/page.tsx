@@ -25,7 +25,7 @@ function PiecePlaygroundPage() {
   return (
     <div className="grid h-screen place-content-center">
       <form
-        className="fixed left-0 right-0 top-0 m-auto flex w-fit flex-col"
+        className="fixed top-0 right-0 left-0 m-auto flex w-fit flex-col"
         onSubmit={handleSubmitPiece}
       >
         <fieldset className="flex gap-[8px] p-[8px]">

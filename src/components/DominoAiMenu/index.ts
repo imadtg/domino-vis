@@ -1,2 +1,2 @@
-export * from './DominoAiMenu';
-export { default } from './DominoAiMenu';
+export * from "./DominoAiMenu";
+export { default } from "./DominoAiMenu";
