@@ -60,10 +60,6 @@ export default function useDominoAi() {
       addAppListener({
         actionCreator: initialize,
         effect: async (action: PayloadAction<DominoIngameInfo>) => {
-          console.log(
-            "Wasm middleware listened for initialize: ",
-            action.payload,
-          );
           if (typeof aiWorkerContextRef.current === "undefined") {
             throw new Error("AI Worker is not ready!");
           }
@@ -79,10 +75,6 @@ export default function useDominoAi() {
       addAppListener({
         actionCreator: playMove,
         effect: async (action: PayloadAction<Move>, listenerApi) => {
-          console.log(
-            "Wasm middleware listened for playMove: ",
-            action.payload,
-          );
           const { dominoGame } = listenerApi.getOriginalState();
           if (!isPlaying(dominoGame)) {
             throw new Error(
@@ -90,7 +82,6 @@ export default function useDominoAi() {
             ); // this should NEVER happen
           }
           const { gameInfo } = dominoGame;
-          console.log(gameInfo);
           const normalizedMove = normalizeMove(action.payload, gameInfo.snake);
           if (typeof aiWorkerContextRef.current === "undefined") {
             throw new Error("AI Worker is not ready!");
@@ -106,8 +97,7 @@ export default function useDominoAi() {
     const unsubscribe = dispatch(
       addAppListener({
         actionCreator: pass,
-        effect: async (action) => {
-          console.log("Wasm middleware listened for pass: ", action.payload);
+        effect: async () => {
           if (typeof aiWorkerContextRef.current === "undefined") {
             throw new Error("AI Worker is not ready!");
           }
@@ -123,10 +113,6 @@ export default function useDominoAi() {
       addAppListener({
         actionCreator: perfectPick,
         effect: async (action) => {
-          console.log(
-            "Wasm middleware listened for perfectPick: ",
-            action.payload,
-          );
           if (typeof aiWorkerContextRef.current === "undefined") {
             throw new Error("AI Worker is not ready!");
           }
@@ -142,10 +128,6 @@ export default function useDominoAi() {
       addAppListener({
         actionCreator: imperfectPick,
         effect: async (action) => {
-          console.log(
-            "Wasm middleware listened for imperfectPick: ",
-            action.payload,
-          );
           if (typeof aiWorkerContextRef.current === "undefined") {
             throw new Error("AI Worker is not ready!");
           }
@@ -167,11 +149,9 @@ export default function useDominoAi() {
     if (typeof aiWorkerContextRef.current === "undefined") {
       throw new Error("AI Worker is not ready!");
     }
-    console.log("Cancelling ai search if ongoing!");
     Atomics.store(aiWorkerContextRef.current.cancelFlag, 0, 1);
     aiSearchAbortControllerRef.current.abort();
     aiSearchAbortControllerRef.current = new AbortController();
-    console.log("Search cancelled if was ongoing!");
   }, []);
 
   const [aiSearchIsOngoing, setAiSearchIsOngoing] =

@@ -50,7 +50,6 @@ function initialize(initialGameInfo: DominoIngameInfo) {
 function playMove(normalizedMove: Move) {
   const { piece, side } = normalizedMove;
   const { left, right } = piece;
-  console.log(`playing [${left}|${right}] on the ${side}`);
   engine.playMove({ piece: { left, right }, side });
 }
 
@@ -71,8 +70,16 @@ export type { AiSearchResult, IterativeDeepeningProgressInfo };
 function getAiMove(depth: number): AiSearchResult {
   const result = engine.bestMove(depth);
   if (result.status === "success") {
-    console.log(
-      `JS: found this move with score = ${result.score} and number of explored nodes = ${result.numberOfExploredNodes}`,
+    const {
+      bestMove: {
+        side,
+        piece: { left, right },
+      },
+      score,
+      numberOfExploredNodes,
+    } = result;
+    console.debug(
+      `[domino-ai] depth=${depth} move=${side} [${left}|${right}] score=${score.toFixed(2)} nodes=${numberOfExploredNodes}`,
     );
   }
   return result;
@@ -81,7 +88,27 @@ function getAiMove(depth: number): AiSearchResult {
 async function doIterativeDeepening(
   onProgress: (progressInfo: IterativeDeepeningProgressInfo) => Promise<void>,
 ) {
-  await engine.iterativeDeepening(onProgress);
+  await engine.iterativeDeepening(async (progressInfo) => {
+    if (progressInfo.status === "ongoing") {
+      const {
+        depth,
+        searchResult: {
+          bestMove: {
+            side,
+            piece: { left, right },
+          },
+          score,
+          numberOfExploredNodes,
+        },
+      } = progressInfo;
+      console.debug(
+        `[domino-ai] depth=${depth} move=${side} [${left}|${right}] score=${score.toFixed(2)} nodes=${numberOfExploredNodes}`,
+      );
+    } else {
+      console.debug(`[domino-ai] search ${progressInfo.status}`);
+    }
+    await onProgress(progressInfo);
+  });
 }
 
 const workerFunctions = {
