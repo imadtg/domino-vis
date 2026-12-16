@@ -1,2 +1,2 @@
-export * from './DominoTable';
-export { default } from './DominoTable';
+export * from "./DominoTable";
+export { default } from "./DominoTable";

@@ -113,17 +113,6 @@ function DominoBlock<E extends React.ElementType = "div">({
           animate={{
             rotate: appliedRotation,
           }}
-          /*onAnimationStart={() =>
-            console.log(
-              `started animating rotation of [${bigPip}|${smallPip}]: ${appliedRotation}`,
-            )
-          }
-          onUpdate={() => console.log(`${appliedRotation}`)}
-          onAnimationEnd={() =>
-            console.log(
-              `finished animating rotation of [${bigPip}|${smallPip}]: ${appliedRotation}`,
-            )
-          }*/
           style={{
             transformOrigin: "center",
             width: `${(BASE_WIDTH_FR / layoutWidthFr) * 100}%`,

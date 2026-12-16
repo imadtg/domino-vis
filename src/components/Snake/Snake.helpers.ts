@@ -65,10 +65,10 @@ export function detectMaximumGap(
     // will be zero if element is inset in wall in that particular axis
     get rowGap() {
       return Math.max(
-          0,
-          calculateOffsets(wallElement, growingElement).leftOffset,
-          -calculateOffsets(wallElement, growingElement).rightOffset,
-        );
+        0,
+        calculateOffsets(wallElement, growingElement).leftOffset,
+        -calculateOffsets(wallElement, growingElement).rightOffset,
+      );
     },
     get columnGap() {
       return Math.max(

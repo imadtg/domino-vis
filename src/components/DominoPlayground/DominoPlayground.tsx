@@ -145,7 +145,7 @@ export default function DominoPlayground() {
           <DominoTable bestMove={bestMove} />
           {isOver ? (
             <GameOverMenu
-              className="fixed bottom-0 left-[48px] top-0 my-auto h-1/2"
+              className="fixed top-0 bottom-0 left-[48px] my-auto h-1/2"
               onReset={() => setGamemode(undefined)}
             />
           ) : (
@@ -155,7 +155,7 @@ export default function DominoPlayground() {
               nodeRef={nodeRef}
             >
               <div
-                className="fixed bottom-0 right-[48px] top-0 my-auto h-1/2"
+                className="fixed top-0 right-[48px] bottom-0 my-auto h-1/2"
                 ref={nodeRef}
               >
                 {showAIMenu ? (

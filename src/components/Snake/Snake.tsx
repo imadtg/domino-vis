@@ -38,7 +38,6 @@ function Snake({
   debug = false,
   highlightSide,
 }: SnakeProps) {
-  //console.log("render of snake started...");
   // all of the logic here assumes pieces are added incrementally...
   const [firstPiece, setFirstPiece] = React.useState<DominoPiece | undefined>(
     () => snake[0],
@@ -100,7 +99,7 @@ function Snake({
   }
 
   const segments: DominoPiece[][] = [];
-  let originSegmentIndex: number | undefined = undefined;
+  let foundOriginSegmentIndex: number | undefined = undefined;
   let previousBreakpoint = -originPieceIndex;
   for (let i = 0; i < segmentBreakpoints.length; i++) {
     segments.push(
@@ -110,15 +109,14 @@ function Snake({
       ),
     );
     if (previousBreakpoint <= 0 && segmentBreakpoints[i] > 0) {
-      originSegmentIndex = i;
+      foundOriginSegmentIndex = i;
     }
     previousBreakpoint = segmentBreakpoints[i];
   }
 
   segments.push(snake.slice(originPieceIndex + previousBreakpoint));
-  if (typeof originSegmentIndex === "undefined") {
-    originSegmentIndex = segmentBreakpoints.length;
-  }
+  const originSegmentIndex =
+    foundOriginSegmentIndex ?? segmentBreakpoints.length;
 
   const directedSegments = segments.map((segment, index) => ({
     segment,
@@ -156,18 +154,10 @@ function Snake({
   }
 
   function shouldSegment(segmentIndex: number): boolean {
-    if (
-      !segmentsRef.current[segmentIndex] ||
-      !containerRef.current ||
-      typeof originSegmentIndex === "undefined"
-    ) {
-      console.log("something is terribly wrong");
-      console.log({
-        segmentsRef: segmentsRef.current,
-        containerRef: containerRef.current,
-        originSegmentIndex,
-      });
-      return false;
+    if (!segmentsRef.current[segmentIndex] || !containerRef.current) {
+      throw new Error(
+        `Snake.shouldSegment: missing DOM ref for segment ${segmentIndex}`,
+      );
     }
     const { direction } = directedSegments[segmentIndex];
 
@@ -189,22 +179,18 @@ function Snake({
       column: () => overflowInfo.collidedBottom,
       "column-reverse": () => overflowInfo.collidedTop,
     };
-    //console.log("Are we overflowing right?")
     if (
       segmentIndex >= originSegmentIndex &&
       TEST_AGAINST_CONTAINER_RIGHT[direction]()
     ) {
       return true;
     }
-    //console.log("No...")
-    //console.log("Are we overflowing left?")
     if (
       segmentIndex <= originSegmentIndex &&
       TEST_AGAINST_CONTAINER_LEFT[direction]()
     ) {
       return true;
     }
-    //console.log("No...")
     const TEST_AGAINST_SEGMENTS_WITH_DIRECTION: Record<Direction, Direction[]> =
       {
         row: ["column", "column-reverse"],
@@ -244,7 +230,6 @@ function Snake({
         const minDistance = GET_MIN_DISTANCE[againstSegmentDirection](
           segmentsRef.current[againstIndex],
         );
-        //console.log("checking segment %d against %d", segmentIndex, againstIndex)
         return segmentsIntersect(
           segmentsRef.current[segmentIndex],
           segmentsRef.current[againstIndex],
@@ -303,40 +288,31 @@ function Snake({
     if (debug) {
       return;
     }
-    //console.log("checking if should segment on the left...");
     if (shouldSegment(0)) {
       // leftmost segment
-      //console.log("yes! checking if can segment on the left...");
       const segmentAtPiece = segments.at(0)?.at(1); // set a new breakpoint at the piece right after the leftmost piece.
       if (!segmentAtPiece || pieceIsBreakpoint(segmentAtPiece)) {
         // oxlint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement in useLayoutEffect
         pushSnakeRight();
         return;
       }
-      //console.log("yes! segmenting on the left...");
       setBreakpoint(segmentAtPiece);
       return;
     }
-    //console.log("checking if should segment on the right...");
     if (shouldSegment(segments.length - 1)) {
       // rightmost segment
-      //console.log("yes! checking if can segment on the right...");
       const segmentAtPiece = segments.at(-1)?.at(-1); // set a new breakpoint at the rightmost piece.
       if (!segmentAtPiece || pieceIsBreakpoint(segmentAtPiece)) {
         pushSnakeLeft();
         return;
       }
-      //console.log("yes! segmenting on the right...");
       setBreakpoint(segmentAtPiece);
       return;
     }
   });
 
   function segmentIsAnchoredOnDouble(index: number) {
-    if (
-      index === originSegmentIndex ||
-      typeof originSegmentIndex === "undefined"
-    ) {
+    if (index === originSegmentIndex) {
       return false;
     }
     if (index > originSegmentIndex) {

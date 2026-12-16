@@ -50,7 +50,6 @@ function initialize(initialGameInfo: DominoIngameInfo) {
 function playMove(normalizedMove: Move) {
   const { piece, side } = normalizedMove;
   const { left, right } = piece;
-  console.log(`playing [${left}|${right}] on the ${side}`);
   engine.playMove({ piece: { left, right }, side });
 }
 
@@ -69,13 +68,7 @@ function imperfectPick(amount: number) {
 export type { AiSearchResult, IterativeDeepeningProgressInfo };
 
 function getAiMove(depth: number): AiSearchResult {
-  const result = engine.bestMove(depth);
-  if (result.status === "success") {
-    console.log(
-      `JS: found this move with score = ${result.score} and number of explored nodes = ${result.numberOfExploredNodes}`,
-    );
-  }
-  return result;
+  return engine.bestMove(depth);
 }
 
 async function doIterativeDeepening(
