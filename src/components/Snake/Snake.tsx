@@ -99,7 +99,7 @@ function Snake({
   }
 
   const segments: DominoPiece[][] = [];
-  let originSegmentIndex: number | undefined = undefined;
+  let foundOriginSegmentIndex: number | undefined = undefined;
   let previousBreakpoint = -originPieceIndex;
   for (let i = 0; i < segmentBreakpoints.length; i++) {
     segments.push(
@@ -109,15 +109,14 @@ function Snake({
       ),
     );
     if (previousBreakpoint <= 0 && segmentBreakpoints[i] > 0) {
-      originSegmentIndex = i;
+      foundOriginSegmentIndex = i;
     }
     previousBreakpoint = segmentBreakpoints[i];
   }
 
   segments.push(snake.slice(originPieceIndex + previousBreakpoint));
-  if (typeof originSegmentIndex === "undefined") {
-    originSegmentIndex = segmentBreakpoints.length;
-  }
+  const originSegmentIndex =
+    foundOriginSegmentIndex ?? segmentBreakpoints.length;
 
   const directedSegments = segments.map((segment, index) => ({
     segment,
@@ -155,17 +154,10 @@ function Snake({
   }
 
   function shouldSegment(segmentIndex: number): boolean {
-    if (
-      !segmentsRef.current[segmentIndex] ||
-      !containerRef.current ||
-      typeof originSegmentIndex === "undefined"
-    ) {
-      console.error("Snake.shouldSegment: missing refs or originSegmentIndex", {
-        segmentsRef: segmentsRef.current,
-        containerRef: containerRef.current,
-        originSegmentIndex,
-      });
-      return false;
+    if (!segmentsRef.current[segmentIndex] || !containerRef.current) {
+      throw new Error(
+        `Snake.shouldSegment: missing DOM ref for segment ${segmentIndex}`,
+      );
     }
     const { direction } = directedSegments[segmentIndex];
 
@@ -320,10 +312,7 @@ function Snake({
   });
 
   function segmentIsAnchoredOnDouble(index: number) {
-    if (
-      index === originSegmentIndex ||
-      typeof originSegmentIndex === "undefined"
-    ) {
+    if (index === originSegmentIndex) {
       return false;
     }
     if (index > originSegmentIndex) {
