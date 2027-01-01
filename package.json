@@ -7,32 +7,32 @@
     "lint": "oxlint --type-aware"
   },
   "dependencies": {
-    "@reduxjs/toolkit": "^2.16.0",
+    "@reduxjs/toolkit": "^2.17.0",
     "clsx": "^2.1.1",
     "comlink": "^4.4.2",
-    "domino-ai": "^0.2.0",
-    "immer": "^11.2.14",
+    "domino-ai": "^0.3.0",
+    "immer": "^11.2.26",
     "many-keys-map": "^3.0.3",
-    "motion": "^15.0.2",
-    "next": "^16.5.1",
-    "posthog-js": "^1.255.1",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "posthog-js": "^1.467.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-draggable": "^4.5.0",
-    "react-redux": "^9.3.1",
+    "react-redux": "^9.3.3",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.0.2009",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "prettier": {
     "plugins": [
